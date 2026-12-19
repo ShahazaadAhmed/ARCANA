@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ARCANA — Open Source Intelligence</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <style>
+        /* ───────── AMZEE dark tokens ───────── */
+        :root {
+            --text-primary:   #F0F2F5;
+            --text:           #E6E8EB;
+            --text-secondary: #C9CDD3;
+            --text-muted:     #8E949D;
+            --text-disabled:  rgba(230, 232, 235, 30%);
+
+            --border:         rgba(255, 255, 255, 10%);
+            --border-strong:  rgba(230, 233, 238, 50%);
+
+            --silver:         #D8DBE0;
+            --silver-hi:      #F2F4F7;
+            --silver-lo:      #B8BDC6;
+
+            --success: #6FCF97;
+            --warning: #D9A441;
+            --error:   #E57373;
+
+            --radius-control: 10px;
+            --radius-panel:   16px;
+            --ease: 180ms ease-out;
+
+            /* user options (set from the settings drawer) */
+            --card-a: .55;
+            --card-blur: 22px;
+            --fs: 13px;
+        }
+
+        html { background: #000000; }
+        body { background: transparent; } /* must stay transparent or it hides the fixed #bg layer */
+        body {
+            color: var(--text);
+            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+            font-size: var(--fs);
+            -webkit-font-smoothing: antialiased;
+        }
+        ::selection { background: rgba(255, 255, 255, 25%); color: var(--text-primary); }
+        :focus-visible { outline: 2px solid rgba(216, 219, 224, 70%); outline-offset: 2px; }
+
+        /* ───────── Background ───────── */
+        #bg {
+            position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+            background: linear-gradient(to bottom,
+                rgb(14, 14, 15) 0%, rgb(6, 6, 7) 45%, rgb(0, 0, 0) 100%);
+        }
+        #glow {
+            position: absolute; left: 0; top: 0; border-radius: 50%;
+            will-change: transform;
+            background: radial-gradient(circle closest-side,
+                rgba(150,150,154, 0.439) 0%,
+                rgba(150,150,154, 0.376) 10%,
+                rgba(150,150,154, 0.306) 20%,
+                rgba(150,150,154, 0.227) 32%,
+                rgba(150,150,154, 0.157) 45%,
+                rgba(150,150,154, 0.102) 58%,
+                rgba(150,150,154, 0.055) 72%,
+                rgba(150,150,154, 0.020) 86%,
+                rgba(150,150,154, 0)     100%);
+        }
+        /* WebGL orb layer; "screen" blending adds it onto the gradient */
+        #fx {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            mix-blend-mode: screen; opacity: 0;
+            transition: opacity 1600ms ease-out;
+        }
+        #fx.on { opacity: 1; }
+
+        /* ───────── Glass components ───────── */
+        .panel {
+            background: linear-gradient(145deg,
+                rgba(26, 26, 30, var(--card-a)) 0%,
+                rgba(4, 4, 6, calc(var(--card-a) + .10)) 100%);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-panel);
+            -webkit-backdrop-filter: blur(var(--card-blur)) saturate(120%);
+            backdrop-filter: blur(var(--card-blur)) saturate(120%);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 18px 50px -24px rgba(0,0,0,.8);
+            transition: border-color var(--ease);
+        }
+        .panel:hover { border-color: rgba(255,255,255,16%); }
+        .section-label {
+            font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+            text-transform: uppercase; color: var(--text-secondary);
+            background: transparent; border: none;
+        }
+        .field {
+            background: rgba(0, 0, 0, 30%);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-control);
+            color: var(--text-primary);
+            transition: border-color var(--ease), background var(--ease);
+        }
+        .field::placeholder { color: var(--text-muted); }
+        .field:hover { border-color: rgba(230, 233, 238, 30%); }
+        .field:focus { outline: none; border-color: var(--silver); background: rgba(0, 0, 0, 40%); }
+
+        .btn-primary {
+            background: linear-gradient(to bottom, var(--silver-hi), var(--silver-lo));
+            color: #0A0A0B; font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 25%);
+            border-radius: var(--radius-control);
+            transition: filter var(--ease), transform var(--ease);
+        }
+        .btn-primary:hover { filter: brightness(1.08); }
+        .btn-primary:active { transform: translateY(1px); }
+        .btn-ghost {
+            background: linear-gradient(to bottom, rgba(255,255,255,9%), rgba(255,255,255,3%));
+            border: 1px solid rgba(255,255,255,12%);
+            border-radius: var(--radius-control);
+            color: var(--text);
+            transition: background var(--ease), border-color var(--ease);
+        }
+        .btn-ghost:hover {
+            background: linear-gradient(to bottom, rgba(255,255,255,14%), rgba(255,255,255,6%));
+            border-color: rgba(230,233,238,45%);
+        }
+        .chip {
+            font-size: 11px; padding: 3px 10px; border-radius: 999px;
+            background: rgba(255,255,255,5%); border: 1px solid rgba(255,255,255,10%);
+            color: var(--text-secondary); cursor: pointer;
+            transition: background var(--ease), border-color var(--ease), color var(--ease);
+        }
+        .chip:hover { background: rgba(255,255,255,10%); border-color: var(--border-strong); color: var(--text-primary); }
+        .badge {
+            background: rgba(255, 255, 255, 6%);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+        }
+        .snapshot {
+            background: linear-gradient(145deg, rgba(20,20,24,.45), rgba(0,0,0,.40));
+            border: 1px solid rgba(255, 255, 255, 8%);
+            border-radius: var(--radius-control);
+            transition: background var(--ease), border-color var(--ease);
+        }
+        .snapshot:hover {
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 10%), rgba(255, 255, 255, 4%));
+            border-color: var(--border-strong);
+        }
+        .link { color: var(--silver); transition: color var(--ease); }
+        .link:hover { color: #fff; text-decoration: underline; }
+        kbd {
+            font: 600 10px "Segoe UI", sans-serif; padding: 1px 6px; border-radius: 5px;
+            background: rgba(255,255,255,8%); border: 1px solid rgba(255,255,255,14%); color: var(--text-secondary);
+        }
+
+        /* Scan results (HTML returned by /scan) inherit the glass look */
+        #results-area [class*="bg-slate-9"], #results-area [class*="bg-slate-8"] {
+            background: linear-gradient(145deg, rgba(26,26,30,var(--card-a)), rgba(4,4,6,calc(var(--card-a) + .10))) !important;
+            -webkit-backdrop-filter: blur(var(--card-blur)); backdrop-filter: blur(var(--card-blur));
+        }
+        #results-area [class*="border-slate"] { border-color: rgba(255,255,255,10%) !important; }
+        #results-area [class*="text-indigo"], #results-area [class*="text-sky"], #results-area [class*="text-blue"] { color: var(--silver) !important; }
+        #results-area [class*="bg-indigo"] { background: rgba(255,255,255,8%) !important; border-color: rgba(255,255,255,14%) !important; }
+        #results-area [class*="rounded"] { border-radius: var(--radius-panel); }
+        #results-area pre, #results-area code { background: rgba(0,0,0,32%); border-radius: 8px; }
+
+        /* htmx indicator */
+        .htmx-indicator { display: none; }
+        .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline-flex; }
+
+        /* ───────── Settings drawer ───────── */
+        #scrim {
+            position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.4);
+            opacity: 0; pointer-events: none; transition: opacity 260ms ease-out;
+        }
+        #scrim.open { opacity: 1; pointer-events: auto; }
+        #drawer {
+            position: fixed; top: 0; right: 0; height: 100%; width: min(390px, 92vw); z-index: 40;
+            transform: translateX(104%); transition: transform 340ms cubic-bezier(.2,.8,.2,1);
+            background: linear-gradient(160deg, rgba(24,24,28,.80), rgba(4,4,6,.90));
+            -webkit-backdrop-filter: blur(30px) saturate(120%); backdrop-filter: blur(30px) saturate(120%);
+            border-left: 1px solid var(--border);
+            box-shadow: -30px 0 80px -30px rgba(0,0,0,.9);
+            overflow-y: auto; padding: 20px 22px 28px;
+        }
+        #drawer.open { transform: none; }
+        .group { margin-top: 22px; }
+        .group:first-of-type { margin-top: 14px; }
+        .row {
+            display: flex; align-items: center; justify-content: space-between; gap: 14px;
+            padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,6%);
+        }
+        .row .name { color: var(--text); }
+        .row .hint { color: var(--text-muted); font-size: 11px; margin-top: 1px; }
+        .row output { color: var(--text-muted); font-size: 11px; min-width: 34px; text-align: right; }
+        .ctl { display: flex; align-items: center; gap: 10px; }
+
+        input[type=range] {
+            -webkit-appearance: none; appearance: none; width: 140px; height: 4px; border-radius: 2px;
+            background: rgba(255,255,255,12%); outline-offset: 6px; cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+            background: linear-gradient(#F2F4F7, #B8BDC6); border: 1px solid rgba(255,255,255,40%);
+            transition: transform var(--ease);
+        }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+        input[type=range]::-moz-range-thumb {
+            width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,40%);
+            background: linear-gradient(#F2F4F7, #B8BDC6);
+        }
+        .switch {
+            -webkit-appearance: none; appearance: none; position: relative; width: 38px; height: 22px; border-radius: 999px;
+            background: rgba(255,255,255,10%); border: 1px solid rgba(255,255,255,14%); cursor: pointer;
+            transition: background var(--ease);
+        }
+        .switch::after {
+            content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+            background: var(--silver-lo); transition: transform 180ms ease-out, background var(--ease);
+        }
+        .switch:checked { background: rgba(216,219,224,35%); }
+        .switch:checked::after { transform: translateX(16px); background: var(--silver-hi); }
+        .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: rgba(0,0,0,32%); border: 1px solid rgba(255,255,255,8%); }
+        .seg button {
+            padding: 4px 10px; border-radius: 9px; font-size: 12px; color: var(--text-muted); cursor: pointer;
+            border: 1px solid transparent; transition: background var(--ease), color var(--ease);
+        }
+        .seg button:hover { color: var(--text); }
+        .seg button.active { background: rgba(255,255,255,16%); color: var(--text-primary); border-color: rgba(255,255,255,12%); }
+
+        #fps { font-variant-numeric: tabular-nums; }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 16%); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 30%); }
+        * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 16%) transparent; }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition-duration: 1ms !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased">
+
+    <div id="bg">
+        <div id="glow"></div>
+        <canvas id="fx"></canvas>
+    </div>
+
+    <header class="sticky top-0 z-20" style="border-bottom:1px solid var(--border); background: linear-gradient(to bottom, rgba(14,14,16,.6), rgba(0,0,0,.4)); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl font-semibold tracking-widest" style="color: var(--text-primary);">ARCANA</span>
+                    <span class="badge section-label px-2.5 py-1 hidden sm:inline-block">Open Source Intelligence</span>
+                </div>
+                <p class="mt-0.5 italic" style="color: var(--text-muted); font-size: 12px;">Uncover what lies beneath.</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <span id="fps" class="section-label" style="color: var(--text-muted); display:none;"></span>
+                <span class="section-label hidden md:inline" style="color: var(--text-muted);">Passive recon only</span>
+                <button id="openSettings" type="button" class="btn-ghost px-3 py-2 text-sm flex items-center gap-2 cursor-pointer"
+                        aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false" title="Settings ( , )">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Settings</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <section class="lg:col-span-3 space-y-6">
+            <form id="scanForm" hx-post="/scan" hx-target="#results-area" hx-indicator="#spinner" class="panel p-5">
+                <label for="target" class="section-label block mb-2">Target domain</label>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input type="text" id="target" name="target" required autocomplete="off" spellcheck="false"
+                           placeholder="e.g. scanme.nmap.org"
+                           class="field flex-1 px-4 py-2.5 text-sm" />
+                    <button type="submit" class="btn-primary px-6 py-2.5 text-sm cursor-pointer">Run recon</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 mt-3" style="color: var(--text-muted); font-size: 11px;">
+                    <span>Try</span>
+                    <button type="button" class="chip" data-fill="scanme.nmap.org">scanme.nmap.org</button>
+                    <button type="button" class="chip" data-fill="example.com">example.com</button>
+                    <span class="ml-auto hidden sm:inline">Press <kbd>/</kbd> to focus</span>
+                </div>
+
+                <div id="spinner" class="htmx-indicator items-center gap-2 mt-3" style="color: var(--text-secondary); font-size: 12px;">
+                    <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                    </svg>
+                    Querying crt.sh, WHOIS, DNS &amp; Shodan InternetDB...
+                </div>
+            </form>
+
+            <div id="results-area">
+                <div class="rounded-2xl p-12 text-center"
+                     style="border:1px dashed rgba(255,255,255,12%); color: var(--text-muted);">
+                    Enter a domain above to aggregate certificate transparency logs, WHOIS records, DNS records, open ports, and known CVEs.
+                </div>
+            </div>
+        </section>
+
+        <aside class="space-y-4">
+            <div class="panel p-4">
+                <h2 class="section-label mb-3">Recent snapshots</h2>
+                {% if recent_scans %}
+                    <ul class="space-y-2">
+                        {% for s in recent_scans %}
+                        <li class="snapshot p-2.5 flex items-center justify-between">
+                            <div>
+                                <div class="font-semibold" style="color: var(--text-primary);">{{ s.domain }}</div>
+                                <div style="color: var(--text-muted); font-size: 11px;">{{ s.resolved_ip or 'No IP' }} • #{{ s.id }}</div>
+                            </div>
+                            <a href="/export/{{ s.id }}" target="_blank" class="link" style="font-size: 11px;">JSON</a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p style="color: var(--text-muted);">No scans recorded yet.</p>
+                {% endif %}
+            </div>
+        </aside>
+    </main>
+
+    <!-- ───────── Settings drawer ───────── -->
+    <div id="scrim"></div>
+    <aside id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true" inert>
+        <div class="flex items-center justify-between">
+            <h2 id="drawerTitle" class="text-lg font-semibold" style="color: var(--text-primary);">Settings</h2>
+            <button id="closeSettings" type="button" class="btn-ghost px-3 py-1.5 text-xs cursor-pointer">Close <kbd>Esc</kbd></button>
+        </div>
+
+        <div class="group">
+            <h3 class="section-label">Background</h3>
+            <div class="row">
+                <div><div class="name">Animation</div><div class="hint">Off frees the GPU completely</div></div>
+                <div class="seg" data-pref="mode">
+                    <button type="button" data-val="live">Live</button>
+                    <button type="button" data-val="paused">Paused</button>
+                    <button type="button" data-val="off">Off</button>
+                </div>
+            </div>
+            <div class="row">
+                <div class="name">Speed</div>
+                <div class="ctl"><input type="range" data-pref="speed" min="0.2" max="2.5" step="0.05"><output data-for="speed"></output></div>
+            </div>
+            <div class="row">
+                <div class="name">Orb size</div>
+                <div class="ctl"><input type="range" data-pref="size" min="0.6" max="1.4" step="0.02"><output data-for="size"></output></div>
+            </div>
+            <div class="row">
+                <div><div class="name">Orb blur</div><div class="hint">Higher = softer, smokier</div></div>
+                <div class="ctl"><input type="range" data-pref="soft" min="0.6" max="2.6" step="0.05"><output data-for="soft"></output></div>
+            </div>
+            <div class="row">
+                <div class="name">Brightness</div>
+                <div class="ctl"><input type="range" data-pref="bright" min="0.3" max="1.8" step="0.05"><output data-for="bright"></output></div>
+            </div>
+            <div class="row">
+                <div class="name">Smoke</div>
+                <div class="ctl"><input type="range" data-pref="smoke" min="0" max="2" step="0.05"><output data-for="smoke"></output></div>
+            </div>
+            <div class="row">
+                <div class="name">Glow</div>
+                <div class="ctl"><input type="range" data-pref="glow" min="0" max="2" step="0.05"><output data-for="glow"></output></div>
+            </div>
+            <div class="row">
+                <div class="name">Tint</div>
+                <div class="seg" data-pref="tint">
+                    <button type="button" data-val="silver">Silver</button>
+                    <button type="button" data-val="pearl">Pearl</button>
+                    <button type="button" data-val="ice">Ice</button>
+                    <button type="button" data-val="violet">Violet</button>
+                </div>
+            </div>
+            <div class="row">
+                <div><div class="name">Follow cursor</div><div class="hint">Subtle depth shift</div></div>
+                <input type="checkbox" class="switch" data-pref="parallax" aria-label="Follow cursor">
+            </div>
+        </div>
+
+        <div class="group">
+            <h3 class="section-label">Cards &amp; text</h3>
+            <div class="row">
+                <div class="name">Card opacity</div>
+                <div class="ctl"><input type="range" data-pref="card" min="15" max="90" step="1"><output data-for="card"></output></div>
+            </div>
+            <div class="row">
+                <div class="name">Glass blur</div>
+                <div class="ctl"><input type="range" data-pref="blur" min="0" max="40" step="1"><output data-for="blur"></output></div>
+            </div>
+            <div class="row">
+                <div class="name">Text size</div>
+                <div class="seg" data-pref="font">
+                    <button type="button" data-val="12">S</button>
+                    <button type="button" data-val="13">M</button>
+                    <button type="button" data-val="15">L</button>
+                    <button type="button" data-val="17">XL</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="group">
+            <h3 class="section-label">Performance</h3>
+            <div class="row">
+                <div><div class="name">Quality</div><div class="hint">Auto lowers detail if frames drop</div></div>
+                <div class="seg" data-pref="quality">
+                    <button type="button" data-val="auto">Auto</button>
+                    <button type="button" data-val="low">Low</button>
+                    <button type="button" data-val="med">Med</button>
+                    <button type="button" data-val="high">High</button>
+                    <button type="button" data-val="ultra">Max</button>
+                </div>
+            </div>
+            <div class="row">
+                <div><div class="name">Frame rate</div><div class="hint">Native follows your display (60/120/144 Hz)</div></div>
+                <div class="seg" data-pref="fps">
+                    <button type="button" data-val="native">Native</button>
+                    <button type="button" data-val="60">60</button>
+                    <button type="button" data-val="30">30</button>
+                </div>
+            </div>
+            <div class="row">
+                <div class="name">Show FPS</div>
+                <input type="checkbox" class="switch" data-pref="showFps" aria-label="Show FPS">
+            </div>
+        </div>
+
+        <div class="group">
+            <h3 class="section-label">Shortcuts</h3>
+            <div class="row"><span class="name">Focus domain field</span><kbd>/</kbd></div>
+            <div class="row"><span class="name">Open settings</span><kbd>,</kbd></div>
+            <div class="row"><span class="name">Pause / resume background</span><kbd>P</kbd></div>
+        </div>
+
+        <button id="resetPrefs" type="button" class="btn-ghost w-full mt-6 py-2.5 text-sm cursor-pointer">Reset to defaults</button>
+    </aside>
+
+    <script id="vs" type="x-shader/x-vertex">
+        precision highp float;
+        attribute vec4 a_p;      // ribbon, theta0, hv, jitter
+        attribute vec4 a_q;      // drift dir xyz, age seed
+        uniform float u_t;
+        uniform vec3 u_ax[8];
+        uniform vec3 u_pp[8];
+        uniform vec3 u_qq[8];
+        uniform vec4 u_r1[8];    // width, kw, pw, sw
+        uniform vec4 u_r2[8];    // kf, pf, spin, unused
+        uniform vec4 u_rot;      // cos yaw, sin yaw, cos pitch, sin pitch
+        uniform vec2 u_res;
+        uniform vec2 u_c;
+        uniform float u_R;
+        uniform float u_mode;    // 0 orb, 1 halo, 2 smoke
+        uniform float u_size;
+        uniform float u_alpha;
+        uniform float u_dpr;
+        uniform float u_maxps;
+        varying float v_a;
+
+        void main() {
+            int r = int(a_p.x + 0.5);
+            vec3 ax = u_ax[r];
+            vec3 pp = u_pp[r];
+            vec3 qq = u_qq[r];
+            vec4 r1 = u_r1[r];
+            vec4 r2 = u_r2[r];
+
+            float ang = a_p.y + u_t * r2.z;
+            float wd = r1.x * (0.12 + 0.88 * (0.5 + 0.5 * sin(r1.y * ang + u_t * r1.w + r1.z)));
+            float h = a_p.z * wd;
+            float ch = cos(h);
+            float sh = sin(h);
+            vec3 b = pp * cos(ang) + qq * sin(ang);
+            float rho = 1.0 + 0.12 * sin(r2.x * ang + u_t * 0.45 + r2.y) + 0.04 * sin(2.3 * ang - u_t * 0.3 + r1.z);
+            vec3 P = (b * ch + ax * sh) * rho;
+            P = P * (1.0 - 0.07 * a_p.w);
+
+            float fade = 1.0;
+            if (u_mode > 1.5) {
+                float age = fract(u_t * 0.10 + a_q.w);
+                P = P + a_q.xyz * (0.05 + 0.75 * age);
+                fade = sin(3.14159265 * age);
+            }
+
+            float x1 = P.x * u_rot.x + P.z * u_rot.y;
+            float z1 = -P.x * u_rot.y + P.z * u_rot.x;
+            float y2 = P.y * u_rot.z - z1 * u_rot.w;
+            float z2 = P.y * u_rot.w + z1 * u_rot.z;
+
+            float nz = z2 / max(rho, 0.2);
+            float pers = 1.0 / (1.0 - z2 * 0.16);
+            vec2 px = u_c + vec2(x1, -y2) * u_R * pers;
+            gl_Position = vec4(px.x / u_res.x * 2.0 - 1.0, 1.0 - px.y / u_res.y * 2.0, 0.0, 1.0);
+
+            float rim = pow(1.0 - abs(nz), 3.0);
+            float back = nz < 0.0 ? 1.0 : 0.0;
+            float size = u_size;
+            float a = u_alpha;
+            if (u_mode < 0.5) {
+                size = u_size * (1.0 + 0.5 * back) * pers;
+                a = u_alpha * (0.5 + 2.3 * rim) * (1.0 - 0.3 * back);
+            } else if (u_mode < 1.5) {
+                size = u_size * pers;
+                a = u_alpha * (0.4 + 1.6 * rim);
+            } else {
+                size = u_size * (0.65 + 0.7 * fract(a_q.w * 7.0)) * pers;
+                a = u_alpha * fade;
+            }
+            gl_PointSize = min(size * u_dpr, u_maxps);
+            v_a = a;
+        }
+    </script>
+    <script id="fs" type="x-shader/x-fragment">
+        precision mediump float;
+        uniform vec3 u_col;
+        uniform float u_soft;
+        varying float v_a;
+        void main() {
+            vec2 c = gl_PointCoord - 0.5;
+            float d = dot(c, c) * 4.0;
+            float g = exp(-d * u_soft);
+            gl_FragColor = vec4(u_col * (g * v_a), 1.0);
+        }
+    </script>
+
+    <script>
+    (function () {
+        'use strict';
+        var $ = function (s) { return document.querySelector(s); };
+        var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+        /* ───────── Preferences ───────── */
+        var DEF = { mode: 'live', speed: 1, size: 1, soft: 1.4, bright: 1, smoke: 1, glow: 1, tint: 'silver',
+                    quality: 'auto', fps: 'native', parallax: true, card: 55, blur: 22, font: 13, showFps: false };
+        var KEY = 'arcana.prefs.v1';
+        var prefs = {}, k, saved = null;
+        try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+        for (k in DEF) prefs[k] = (saved && saved[k] !== undefined) ? saved[k] : DEF[k];
+        var reduceOS = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!saved && reduceOS) prefs.mode = 'paused';
+        function save() { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) {} }
+
+        function applyCssPrefs() {
+            var rs = document.documentElement.style;
+            rs.setProperty('--card-a', (prefs.card / 100).toFixed(2));
+            rs.setProperty('--card-blur', prefs.blur + 'px');
+            rs.setProperty('--fs', prefs.font + 'px');
+            var f = $('#fps'); f.style.display = prefs.showFps ? '' : 'none';
+        }
+
+        var fmt = {
+            speed: function (v) { return (+v).toFixed(2) + '×'; },
+            size: function (v) { return Math.round(v * 100) + '%'; },
+            soft: function (v) { return (+v).toFixed(1) + '×'; },
+            bright: function (v) { return Math.round(v * 100) + '%'; },
+            smoke: function (v) { return Math.round(v * 100) + '%'; },
+            glow: function (v) { return Math.round(v * 100) + '%'; },
+            card: function (v) { return v + '%'; },
+            blur: function (v) { return v + 'px'; }
+        };
+        function syncControls() {
+            $$('[data-pref]').forEach(function (el) {
+                var key = el.getAttribute('data-pref');
+                if (el.type === 'range') { el.value = prefs[key]; }
+                else if (el.type === 'checkbox') { el.checked = !!prefs[key]; }
+                else if (el.classList.contains('seg')) {
+                    Array.prototype.forEach.call(el.children, function (b) {
+                        b.classList.toggle('active', String(prefs[key]) === b.getAttribute('data-val'));
+                    });
+                }
+            });
+            $$('output[data-for]').forEach(function (o) {
+                var key = o.getAttribute('data-for'); o.textContent = fmt[key](prefs[key]);
+            });
+        }
+        function setPref(key, val) {
+            prefs[key] = val; save(); applyCssPrefs(); syncControls(); poke();
+            if (key === 'quality') { resize(); }
+            if (key === 'mode' || key === 'quality' || key === 'fps') onModeChange();
+        }
+        $$('input[type=range][data-pref]').forEach(function (el) {
+            el.addEventListener('input', function () { setPref(el.getAttribute('data-pref'), parseFloat(el.value)); });
+        });
+        $$('input[type=checkbox][data-pref]').forEach(function (el) {
+            el.addEventListener('change', function () { setPref(el.getAttribute('data-pref'), el.checked); });
+        });
+        $$('.seg[data-pref] button').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var key = b.parentNode.getAttribute('data-pref'), v = b.getAttribute('data-val');
+                setPref(key, (key === 'font') ? parseInt(v, 10) : v);
+            });
+        });
+        $('#resetPrefs').addEventListener('click', function () {
+            for (var kk in DEF) prefs[kk] = DEF[kk];
+            save(); applyCssPrefs(); syncControls(); onModeChange();
+        });
+
+        /* ───────── Drawer ───────── */
+        var drawer = $('#drawer'), scrim = $('#scrim'), openBtn = $('#openSettings');
+        function setDrawer(open) {
+            drawer.classList.toggle('open', open); scrim.classList.toggle('open', open);
+            drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+            if (open) drawer.removeAttribute('inert'); else drawer.setAttribute('inert', '');
+            openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) { $('#closeSettings').focus(); } else { openBtn.focus(); }
+        }
+        openBtn.addEventListener('click', function () { setDrawer(!drawer.classList.contains('open')); });
+        $('#closeSettings').addEventListener('click', function () { setDrawer(false); });
+        scrim.addEventListener('click', function () { setDrawer(false); });
+
+        /* ───────── Scan form comforts ───────── */
+        var target = $('#target');
+        $$('.chip[data-fill]').forEach(function (c) {
+            c.addEventListener('click', function () { target.value = c.getAttribute('data-fill'); target.focus(); });
+        });
+        function cleanDomain(v) {
+            v = String(v || '').trim().toLowerCase();
+            v = v.replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/^[^@\/]*@/, '');
+            v = v.split(/[\/?#]/)[0].replace(/:\d+$/, '').replace(/\.+$/, '');
+            return v;
+        }
+        document.body.addEventListener('htmx:configRequest', function (e) {
+            if (e.detail.parameters && e.detail.parameters.target !== undefined) {
+                var c = cleanDomain(e.detail.parameters.target);
+                e.detail.parameters.target = c; target.value = c;
+            }
+        });
+        document.addEventListener('keydown', function (e) {
+            var tag = (e.target && e.target.tagName) || '';
+            var typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+            if (e.key === 'Escape' && drawer.classList.contains('open')) { setDrawer(false); return; }
+            if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+            if (e.key === '/') { e.preventDefault(); target.focus(); target.select(); }
+            else if (e.key === ',') { setDrawer(!drawer.classList.contains('open')); }
+            else if (e.key === 'p' || e.key === 'P') { setPref('mode', prefs.mode === 'live' ? 'paused' : 'live'); }
+        });
+
+        /* ───────── WebGL orb ───────── */
+        var canvas = $('#fx'), glow = $('#glow');
+        var gl = null, prog = null, U = {}, buf = null, maxPS = 64;
+        var TAU = Math.PI * 2, NR = 7, NMAX = 24000;
+        var TINTS = {
+            silver: { orb: [0.93, 0.94, 0.96], smoke: [0.74, 0.76, 0.80] },
+            pearl:  { orb: [1.00, 0.95, 0.88], smoke: [0.82, 0.76, 0.68] },
+            ice:    { orb: [0.82, 0.91, 1.00], smoke: [0.60, 0.70, 0.84] },
+            violet: { orb: [0.80, 0.76, 1.00], smoke: [0.62, 0.55, 0.88] }
+        };
+        var QUALITY = { low: 5000, med: 8000, high: 12000, ultra: 20000 };
+        var RSCALE  = { auto: .65, low: .45, med: .55, high: .65, ultra: .9 };   // internal render resolution (upscaled smoothly)
+
+        function compile(type, src) {
+            var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+            if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn('ARCANA shader:', gl.getShaderInfoLog(s)); return null; }
+            return s;
+        }
+        function initGL() {
+            try {
+                var opts = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' };
+                gl = canvas.getContext('webgl', opts) || canvas.getContext('experimental-webgl', opts);
+            } catch (e) { gl = null; }
+            if (!gl) return false;
+            var vs = compile(gl.VERTEX_SHADER, $('#vs').textContent), fs = compile(gl.FRAGMENT_SHADER, $('#fs').textContent);
+            if (!vs || !fs) { gl = null; return false; }
+            prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+            if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn('ARCANA link:', gl.getProgramInfoLog(prog)); gl = null; return false; }
+            gl.useProgram(prog);
+            ['u_t','u_ax[0]','u_pp[0]','u_qq[0]','u_r1[0]','u_r2[0]','u_rot','u_res','u_c','u_R','u_mode','u_size',
+             'u_alpha','u_dpr','u_maxps','u_col','u_soft'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+            var range = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE); maxPS = range ? range[1] : 64;
+
+            // deterministic particle data
+            var seed = 1337;
+            function rnd() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+                t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+            var data = new Float32Array(NMAX * 8), i, o;
+            for (i = 0; i < NMAX; i++) {
+                o = i * 8;
+                data[o] = Math.floor(rnd() * NR);
+                data[o + 1] = rnd() * TAU;
+                data[o + 2] = (rnd() < .5 ? -1 : 1) * (.2 + .8 * Math.sqrt(rnd()));
+                data[o + 3] = rnd();
+                var ux = rnd() * 2 - 1, uy = rnd() * 2 - 1, uz = rnd() * 2 - 1, l = Math.sqrt(ux*ux + uy*uy + uz*uz) || 1;
+                data[o + 4] = ux / l; data[o + 5] = uy / l; data[o + 6] = uz / l; data[o + 7] = rnd();
+            }
+            buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+            var ap = gl.getAttribLocation(prog, 'a_p'), aq = gl.getAttribLocation(prog, 'a_q');
+            gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 4, gl.FLOAT, false, 32, 0);
+            gl.enableVertexAttribArray(aq); gl.vertexAttribPointer(aq, 4, gl.FLOAT, false, 32, 16);
+            gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+            gl.uniform1f(U['u_maxps'], maxPS);
+            return true;
+        }
+
+        // ribbon definitions
+        var seedR = 4242;
+        function rndR() { seedR |= 0; seedR = seedR + 0x6D2B79F5 | 0; var t = Math.imul(seedR ^ seedR >>> 15, 1 | seedR);
+            t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+        var rb = [], i;
+        for (i = 0; i < NR; i++) rb.push({
+            f1: .05 + rndR() * .09, f2: .05 + rndR() * .09, f3: .05 + rndR() * .09,
+            q1: rndR() * TAU, q2: rndR() * TAU, q3: rndR() * TAU,
+            W: .36 + rndR() * .36, kw: 1 + Math.floor(rndR() * 3), pw: rndR() * TAU, sw: .25 + rndR() * .4,
+            kf: 2 + Math.floor(rndR() * 3), pf: rndR() * TAU, spin: (rndR() - .5) * .22
+        });
+        var uAx = new Float32Array(24), uPp = new Float32Array(24), uQq = new Float32Array(24),
+            uR1 = new Float32Array(32), uR2 = new Float32Array(32);
+        for (i = 0; i < NR; i++) {
+            uR1[i*4] = rb[i].W; uR1[i*4+1] = rb[i].kw; uR1[i*4+2] = rb[i].pw; uR1[i*4+3] = rb[i].sw;
+            uR2[i*4] = rb[i].kf; uR2[i*4+1] = rb[i].pf; uR2[i*4+2] = rb[i].spin; uR2[i*4+3] = 0;
+        }
+        function updateRibbons(t) {
+            for (var r = 0; r < NR; r++) {
+                var b = rb[r], ax, ay, az, ex, ey, ez, l;
+                ax = .62 * Math.sin(t * b.f1 * TAU + b.q1); ay = .62 * Math.cos(t * b.f2 * TAU + b.q2);
+                az = .55 + .45 * Math.sin(t * b.f3 * TAU + b.q3);
+                l = Math.sqrt(ax*ax + ay*ay + az*az) || 1; ax /= l; ay /= l; az /= l;
+                if (Math.abs(ay) < .9) { ex = 0; ey = 1; ez = 0; } else { ex = 1; ey = 0; ez = 0; }
+                var px = ay * ez - az * ey, py = az * ex - ax * ez, pz = ax * ey - ay * ex;
+                l = Math.sqrt(px*px + py*py + pz*pz) || 1; px /= l; py /= l; pz /= l;
+                uAx[r*3] = ax; uAx[r*3+1] = ay; uAx[r*3+2] = az;
+                uPp[r*3] = px; uPp[r*3+1] = py; uPp[r*3+2] = pz;
+                uQq[r*3] = ay * pz - az * py; uQq[r*3+1] = az * px - ax * pz; uQq[r*3+2] = ax * py - ay * px;
+            }
+        }
+
+        /* ───────── Loop state ───────── */
+        var W = 0, H = 0, dpr = 1;
+        var cur = { speed: prefs.speed, size: prefs.size, soft: prefs.soft, bright: prefs.bright, smoke: prefs.smoke, glow: prefs.glow,
+                    px: 0, py: 0 };
+        var mouse = { x: 0, y: 0 };
+        var t = 5, last = 0, dtS = 1 / 60, raf = 0, running = false, wake = 0;
+        function poke() { wake = performance.now() + 1600; }
+        var autoScale = 1, frames = 0, frameAcc = 0, fpsAcc = 0, fpsN = 0, fpsClock = 0, lastDraw = 0;
+        var glowR0 = 0;
+
+        function resize() {
+            W = window.innerWidth; H = window.innerHeight;
+            dpr = RSCALE[prefs.quality] || .65;
+            if (gl) { canvas.width = Math.max(2, Math.round(W * dpr)); canvas.height = Math.max(2, Math.round(H * dpr)); gl.viewport(0, 0, canvas.width, canvas.height); }
+            glowR0 = W * 0.8;
+            glow.style.width = glow.style.height = (glowR0 * 2) + 'px';
+        }
+        window.addEventListener('resize', function () { resize(); poke(); if (!running) frame(performance.now(), true); });
+        window.addEventListener('mousemove', function (e) {
+            poke();
+            mouse.x = (e.clientX / Math.max(W, 1)) * 2 - 1; mouse.y = (e.clientY / Math.max(H, 1)) * 2 - 1;
+        }, { passive: true });
+
+        function particleBudget() {
+            var base = prefs.quality === 'auto' ? QUALITY.high * autoScale : QUALITY[prefs.quality];
+            return Math.max(2500, Math.min(NMAX, Math.round(base)));
+        }
+
+        function ease(a, b, k) { return a + (b - a) * k; }
+
+        function frame(now, still) {
+            var dt = still ? 0 : Math.min((now - last) / 1000, 0.05); last = now;
+            if (!still) dtS = ease(dtS, dt, 0.18);
+            var k = 1 - Math.exp(-(still ? 1 : dtS) * 7);
+            cur.speed = ease(cur.speed, prefs.speed, k); cur.size = ease(cur.size, prefs.size, k); cur.soft = ease(cur.soft, prefs.soft, k);
+            cur.bright = ease(cur.bright, prefs.bright, k); cur.smoke = ease(cur.smoke, prefs.smoke, k);
+            cur.glow = ease(cur.glow, prefs.glow, k);
+            var kp = 1 - Math.exp(-dtS * 3.5);
+            cur.px = ease(cur.px, prefs.parallax ? mouse.x : 0, kp); cur.py = ease(cur.py, prefs.parallax ? mouse.y : 0, kp);
+
+            if (!still && prefs.mode === 'live') t += dtS * cur.speed * 0.9;
+
+            // top glow drift/breath (transform only: no layout)
+            var b = 1 + 0.05 * Math.sin(t * 0.7), gx = W / 2 + W * 0.05 * Math.sin(t * 0.35);
+            glow.style.transform = 'translate3d(' + (gx - glowR0) + 'px,' + (-W * 0.02 - glowR0) + 'px,0) scale(' + b + ',' + (b * 0.55) + ')';
+
+            if (gl && prefs.mode !== 'off') {
+                var D = Math.min(W, H) * 0.72 * cur.size;
+                var cx = W * 0.5 + cur.px * 18, cy = H * 0.48 + cur.py * 12;
+                updateRibbons(t);
+                var yaw = t * .035, pit = .12 + .12 * Math.sin(t * .05);
+                var tint = TINTS[prefs.tint] || TINTS.silver;
+                var n = particleBudget();
+
+                gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+                gl.uniform1f(U['u_t'], t);
+                gl.uniform3fv(U['u_ax[0]'], uAx); gl.uniform3fv(U['u_pp[0]'], uPp); gl.uniform3fv(U['u_qq[0]'], uQq);
+                gl.uniform4fv(U['u_r1[0]'], uR1); gl.uniform4fv(U['u_r2[0]'], uR2);
+                gl.uniform4f(U['u_rot'], Math.cos(yaw), Math.sin(yaw), Math.cos(pit), Math.sin(pit));
+                gl.uniform2f(U['u_res'], W, H); gl.uniform2f(U['u_c'], cx, cy);
+                gl.uniform1f(U['u_R'], D / 2); gl.uniform1f(U['u_dpr'], dpr);
+
+                // smoke: large soft blobs drifting off the ribbons
+                var ns = Math.round(Math.min(900, 520 * (n / 12000 + .35)));
+                if (cur.smoke > 0.01) {
+                    gl.uniform1f(U['u_mode'], 2); gl.uniform1f(U['u_size'], D * 0.34); gl.uniform1f(U['u_soft'], 3.2);
+                    gl.uniform1f(U['u_alpha'], 0.014 * cur.smoke * Math.min(cur.bright, 1.4));
+                    gl.uniform3fv(U['u_col'], tint.smoke); gl.drawArrays(gl.POINTS, 0, ns);
+                }
+                // halo / bloom
+                if (cur.glow > 0.01) {
+                    gl.uniform1f(U['u_mode'], 1); gl.uniform1f(U['u_size'], D * 0.09); gl.uniform1f(U['u_soft'], 3.0);
+                    gl.uniform1f(U['u_alpha'], 0.006 * cur.glow * cur.bright * Math.min(2.5, 12000 / n));
+                    gl.uniform3fv(U['u_col'], tint.orb); gl.drawArrays(gl.POINTS, 0, Math.round(n * 0.4));
+                }
+                // orb ribbons
+                gl.uniform1f(U['u_mode'], 0); gl.uniform1f(U['u_size'], D * 0.035 * cur.soft); gl.uniform1f(U['u_soft'], 3.0);
+                gl.uniform1f(U['u_alpha'], 0.0115 * cur.bright * Math.min(2.5, 12000 / n));
+                gl.uniform3fv(U['u_col'], tint.orb); gl.drawArrays(gl.POINTS, 0, n);
+
+                if (!canvas.classList.contains('on')) canvas.classList.add('on');
+            }
+
+            // fps meter + adaptive quality
+            if (!still) {
+                fpsAcc += dt; fpsN++;
+                if (now - fpsClock > 500) {
+                    var fps = fpsN / Math.max(fpsAcc, 1e-3);
+                    if (prefs.showFps) $('#fps').textContent = Math.round(fps) + ' fps · ' + (gl ? Math.round(particleBudget() / 1000) + 'k' : 'no GL');
+                    if (prefs.quality === 'auto' && prefs.mode === 'live' && prefs.fps === 'native' && frames > 90) {
+                        if (fps < 42 && autoScale > 0.3) autoScale = Math.max(0.3, autoScale * 0.75);
+                    }
+                    fpsAcc = 0; fpsN = 0; fpsClock = now;
+                }
+                frames++;
+            }
+        }
+
+        function loop(now) {
+            raf = requestAnimationFrame(loop);
+            if (prefs.mode === 'paused' && now > wake) { last = now; return; }
+            if (prefs.fps !== 'native') {
+                var minGap = 1000 / (+prefs.fps) - 2;
+                if (now - lastDraw < minGap) return;
+            }
+            lastDraw = now; frame(now, false);
+        }
+        function start() {
+            if (running) return; running = true; last = performance.now(); lastDraw = 0; raf = requestAnimationFrame(loop);
+        }
+        function stop() { running = false; cancelAnimationFrame(raf); }
+        function onModeChange() {
+            if (prefs.mode === 'off') {
+                canvas.classList.remove('on'); stop();
+                if (gl) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+                frame(performance.now(), true);
+            } else if (prefs.mode === 'paused') {
+                stop(); autoScale = 1; poke(); frame(performance.now(), true);
+                start(); // loop idles cheaply; it redraws only briefly after an option changes
+            } else { start(); }
+        }
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) stop(); else if (prefs.mode !== 'off') { start(); }
+        });
+
+        /* ───────── Boot ───────── */
+        applyCssPrefs(); syncControls();
+        initGL();
+        if (!gl) canvas.style.display = 'none';
+        resize();
+        frame(performance.now(), true);
+        onModeChange();
+    })();
+    </script>
+</body>
+</html>

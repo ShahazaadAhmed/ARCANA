@@ -1,0 +1,135 @@
+{% if error %}
+<div class="amzee-panel border-[#E57373]/40 px-5 py-4 text-sm text-[#E57373]">
+    <strong>Error:</strong> {{ error }}
+</div>
+{% else %}
+<div class="space-y-6">
+
+    <!-- Top Target Bar -->
+    <div class="amzee-panel px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="font-mono text-sm">
+            <span class="text-[#F0F2F5] font-bold">{{ domain }}</span>
+            <span class="text-[#8E949D] mx-2">→</span>
+            <span class="text-[#C9CDD3]">{{ ip }}</span>
+        </div>
+        <a href="/export/{{ scan_id }}" target="_blank"
+           class="text-xs font-mono bg-white/[0.06] hover:bg-white/[0.12] text-[#E6E8EB] px-3.5 py-1.5 rounded-[10px] border border-white/[0.12] transition">
+            Export JSON (#{{ scan_id }})
+        </a>
+    </div>
+
+    <!-- Diff Banner -->
+    {% if diff.has_previous %}
+        {% if diff.new_subdomains or diff.new_ports %}
+        <div class="amzee-panel border-[#D9A441]/40 p-4 text-xs space-y-1">
+            <div class="amzee-section-label text-[#D9A441]">Attack Surface Changes Detected</div>
+            {% if diff.new_subdomains %}
+            <p class="text-[#E6E8EB]">New Subdomains: <span class="font-mono text-[#D9A441]">{{ diff.new_subdomains | join(', ') }}</span></p>
+            {% endif %}
+            {% if diff.new_ports %}
+            <p class="text-[#E6E8EB]">New Open Ports: <span class="font-mono text-[#D9A441]">{{ diff.new_ports | join(', ') }}</span></p>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="amzee-panel border-[#6FCF97]/30 px-4 py-3 text-xs text-[#6FCF97]">
+            No new subdomains or open ports detected since the previous scan.
+        </div>
+        {% endif %}
+    {% endif %}
+
+    <!-- Big Number Metric Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="amzee-panel p-4">
+            <div class="amzee-section-label">Subdomains</div>
+            <div class="text-[34px] font-semibold text-[#F0F2F5] leading-tight mt-1">{{ subdomains | length }}</div>
+        </div>
+        <div class="amzee-panel p-4">
+            <div class="amzee-section-label">Open Ports</div>
+            <div class="text-[34px] font-semibold text-[#F0F2F5] leading-tight mt-1">{{ intel.ports | length }}</div>
+        </div>
+        <div class="amzee-panel p-4">
+            <div class="amzee-section-label">Known CVEs</div>
+            <div class="text-[34px] font-semibold {{ 'text-[#E57373]' if intel.vulns else 'text-[#F0F2F5]' }} leading-tight mt-1">
+                {{ intel.vulns | length }}
+            </div>
+        </div>
+        <div class="amzee-panel p-4">
+            <div class="amzee-section-label">Host Tags</div>
+            <div class="text-sm font-mono text-[#E6E8EB] mt-3 truncate">
+                {{ intel.tags | join(', ') if intel.tags else 'None' }}
+            </div>
+        </div>
+    </div>
+
+    <!-- WHOIS & Ports/CVEs -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="amzee-panel p-5 space-y-2.5 text-xs">
+            <h3 class="amzee-section-label mb-3">WHOIS Registration</h3>
+            <div><span class="text-[#8E949D]">Registrar:</span> <span class="text-[#E6E8EB]">{{ whois.registrar }}</span></div>
+            <div><span class="text-[#8E949D]">Created:</span> <span class="text-[#E6E8EB] font-mono">{{ whois.creation_date }}</span></div>
+            <div><span class="text-[#8E949D]">Expires:</span> <span class="text-[#E6E8EB] font-mono">{{ whois.expiration_date }}</span></div>
+            <div><span class="text-[#8E949D]">Name Servers:</span>
+                <span class="text-[#C9CDD3] font-mono">{{ whois.name_servers | join(', ') if whois.name_servers else 'N/A' }}</span>
+            </div>
+        </div>
+
+        <div class="amzee-panel p-5 space-y-3 text-xs">
+            <h3 class="amzee-section-label">Ports &amp; Vulnerabilities</h3>
+            <div>
+                <span class="text-[#8E949D] block mb-1.5">Open Ports:</span>
+                {% if intel.ports %}
+                    <div class="flex flex-wrap gap-1.5">
+                        {% for p in intel.ports %}
+                        <span class="px-2.5 py-0.5 rounded-md bg-white/[0.08] text-[#F0F2F5] border border-white/[0.15] font-mono">{{ p }}</span>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <span class="text-[#8E949D]">No open ports indexed.</span>
+                {% endif %}
+            </div>
+            <div>
+                <span class="text-[#8E949D] block mb-1.5">Associated CVEs:</span>
+                {% if intel.vulns %}
+                    <div class="flex flex-wrap gap-1.5">
+                        {% for v in intel.vulns %}
+                        <span class="px-2.5 py-0.5 rounded-md bg-[#E57373]/15 text-[#E57373] border border-[#E57373]/40 font-mono">{{ v }}</span>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <span class="text-[#6FCF97]">No CVEs reported in InternetDB.</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- DNS Records -->
+    <div class="amzee-panel p-5 space-y-2 text-xs">
+        <h3 class="amzee-section-label mb-3">DNS Records</h3>
+        {% for rtype, vals in dns.items() %}
+        <div>
+            <span class="text-[#F0F2F5] font-mono font-bold">{{ rtype }}:</span>
+            <span class="text-[#C9CDD3] font-mono">{{ vals | join(' | ') if vals else 'None' }}</span>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Subdomains -->
+    <div class="amzee-panel p-5">
+        <h3 class="amzee-section-label mb-3">
+            Certificate Transparency Subdomains ({{ subdomains | length }})
+        </h3>
+        {% if subdomains %}
+            <div class="max-h-64 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 font-mono text-xs">
+                {% for sub in subdomains %}
+                <div class="px-3 py-1.5 rounded-lg bg-black/40 border border-white/[0.08] text-[#E6E8EB] truncate" title="{{ sub }}">
+                    {{ sub }}
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-xs text-[#8E949D]">No subdomains found via crt.sh.</p>
+        {% endif %}
+    </div>
+
+</div>
+{% endif %}
