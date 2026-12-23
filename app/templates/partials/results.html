@@ -11,6 +11,9 @@
             <span class="text-[#F0F2F5] font-bold">{{ domain }}</span>
             <span class="text-[#8E949D] mx-2">→</span>
             <span class="text-[#C9CDD3]">{{ ip }}</span>
+            {% if is_historical and created_at %}
+            <span class="text-xs opacity-70 ml-2">Snapshot • {{ created_at[:19].replace('T', ' ') }} UTC</span>
+            {% endif %}
         </div>
         <a href="/export/{{ scan_id }}" target="_blank"
            class="text-xs font-mono bg-white/[0.06] hover:bg-white/[0.12] text-[#E6E8EB] px-3.5 py-1.5 rounded-[10px] border border-white/[0.12] transition">
@@ -101,6 +104,106 @@
             </div>
         </div>
     </div>
+
+    <!-- TLS Certificate & HTTP Security Posture -->
+    {% if posture and posture.available %}
+    <div class="amzee-panel p-5 space-y-4 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="amzee-section-label">TLS Certificate &amp; HTTP Security Posture</h3>
+            <div class="flex items-center gap-2 font-mono">
+                {% if posture.status_code %}
+                <span class="px-2 py-0.5 rounded bg-white/[0.06] text-[#C9CDD3] border border-white/[0.1]">
+                    HTTP {{ posture.status_code }}
+                </span>
+                {% endif %}
+                {% set g = posture.grade %}
+                <span class="px-2.5 py-0.5 rounded font-bold border
+                    {% if g in ['A', 'B'] %}bg-[#6FCF97]/15 text-[#6FCF97] border-[#6FCF97]/40
+                    {% elif g == 'C' %}bg-[#D9A441]/15 text-[#D9A441] border-[#D9A441]/40
+                    {% else %}bg-[#E57373]/15 text-[#E57373] border-[#E57373]/40{% endif %}">
+                    Posture Grade: {{ g }}
+                </span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-2">
+                <div class="text-[#8E949D] font-medium uppercase tracking-wider text-[11px]">
+                    TLS Handshake &amp; Certificate
+                </div>
+                {% if posture.tls and posture.tls.available %}
+                    {% if posture.tls.trusted %}
+                    <div><span class="text-[#8E949D]">Issuer:</span> <span class="text-[#E6E8EB]">{{ posture.tls.issuer }}</span></div>
+                    <div><span class="text-[#8E949D]">Protocol:</span> <span class="text-[#E6E8EB] font-mono">{{ posture.tls.protocol }}</span></div>
+                    <div>
+                        <span class="text-[#8E949D]">Expires:</span>
+                        <span class="text-[#E6E8EB] font-mono">{{ posture.tls.expires }}</span>
+                        {% if posture.tls.days_left is not none %}
+                        <span class="ml-1.5 font-mono {{ 'text-[#E57373]' if posture.tls.days_left < 30 else 'text-[#6FCF97]' }}">
+                            ({{ posture.tls.days_left }}d left)
+                        </span>
+                        {% endif %}
+                    </div>
+                    {% if posture.tls.sans %}
+                    <div>
+                        <span class="text-[#8E949D] block mb-1">Subject Alt Names ({{ posture.tls.sans | length }}):</span>
+                        <div class="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+                            {% for san in posture.tls.sans %}
+                            <span class="px-2 py-0.5 rounded bg-black/40 border border-white/[0.08] text-[#C9CDD3] font-mono">{{ san }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <div class="px-3 py-2 rounded-lg bg-[#E57373]/15 border border-[#E57373]/40 text-[#E57373]">
+                        Untrusted / Invalid Certificate: {{ posture.tls.error }}
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-[#8E949D]">Port 443 TLS handshake unavailable.</div>
+                {% endif %}
+
+                {% if posture.server or posture.powered_by %}
+                <div class="pt-2 border-t border-white/[0.08] space-y-1">
+                    <div class="text-[#8E949D] font-medium uppercase tracking-wider text-[11px]">Exposed Tech Banners</div>
+                    {% if posture.server %}
+                    <div><span class="text-[#8E949D]">Server:</span> <span class="text-[#D9A441] font-mono">{{ posture.server }}</span></div>
+                    {% endif %}
+                    {% if posture.powered_by %}
+                    <div><span class="text-[#8E949D]">X-Powered-By:</span> <span class="text-[#D9A441] font-mono">{{ posture.powered_by }}</span></div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="space-y-2.5">
+                <div class="text-[#8E949D] font-medium uppercase tracking-wider text-[11px]">HTTP Security Headers</div>
+                {% if posture.present_headers %}
+                <div class="flex flex-wrap gap-1.5">
+                    {% for h in posture.present_headers %}
+                    <span class="px-2 py-0.5 rounded bg-[#6FCF97]/15 text-[#6FCF97] border border-[#6FCF97]/40 font-mono"
+                          title="{{ h.value }}">
+                        ✓ {{ h.name }}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% if posture.missing_headers %}
+                <div class="space-y-1.5">
+                    {% for m in posture.missing_headers %}
+                    <div class="px-2.5 py-1.5 rounded bg-[#E57373]/10 border border-[#E57373]/30">
+                        <span class="text-[#E57373] font-mono">✕ {{ m.name }}</span>
+                        <span class="text-[#C9CDD3] ml-1">{{ m.risk }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-[#6FCF97]">All checked security headers are enforced.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
     <!-- DNS Records -->
     <div class="amzee-panel p-5 space-y-2 text-xs">

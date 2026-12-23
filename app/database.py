@@ -49,10 +49,17 @@ def init_db(db_path: Path = DB_PATH) -> None:
                 vulns_json TEXT,
                 tags_json TEXT,
                 dns_json TEXT,
+                posture_json TEXT,
                 FOREIGN KEY (scan_id) REFERENCES scans(id)
             );
             """
         )
+        cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(host_intel)").fetchall()
+        }
+        if "posture_json" not in cols:
+            conn.execute("ALTER TABLE host_intel ADD COLUMN posture_json TEXT")
 
 
 def save_scan(
@@ -62,6 +69,7 @@ def save_scan(
     subs: list[str],
     intel: dict,
     dns_data: dict | None = None,
+    posture_data: dict | None = None,
     db_path: Path = DB_PATH,
 ) -> int:
     now = datetime.now(timezone.utc).isoformat()
@@ -91,8 +99,9 @@ def save_scan(
         )
 
         conn.execute(
-            """INSERT INTO host_intel (scan_id, ip, ports_json, vulns_json, tags_json, dns_json)
-               VALUES (?, ?, ?, ?, ?, ?)""",
+            """INSERT INTO host_intel
+               (scan_id, ip, ports_json, vulns_json, tags_json, dns_json, posture_json)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (
                 scan_id,
                 ip,
@@ -100,6 +109,7 @@ def save_scan(
                 json.dumps(intel.get("vulns", [])),
                 json.dumps(intel.get("tags", [])),
                 json.dumps(dns_data or {}),
+                json.dumps(posture_data or {"available": False}),
             ),
         )
         return scan_id
@@ -136,3 +146,65 @@ def get_scan_diff(domain: str, current_scan_id: int, db_path: Path = DB_PATH) ->
             "new_subdomains": sorted(curr_subs - prev_subs),
             "new_ports": sorted(curr_ports - prev_ports),
         }
+
+
+def get_scan_by_id(scan_id: int, db_path: Path = DB_PATH) -> dict | None:
+    with get_conn(db_path) as conn:
+        scan = conn.execute("SELECT * FROM scans WHERE id = ?", (scan_id,)).fetchone()
+        if not scan:
+            return None
+
+        whois_row = conn.execute(
+            "SELECT * FROM whois_records WHERE scan_id = ?", (scan_id,)
+        ).fetchone()
+        subs = [
+            r["subdomain"]
+            for r in conn.execute(
+                "SELECT subdomain FROM subdomains WHERE scan_id = ?", (scan_id,)
+            )
+        ]
+        intel_row = conn.execute(
+            "SELECT * FROM host_intel WHERE scan_id = ?", (scan_id,)
+        ).fetchone()
+
+    whois_data = (
+        {
+            "registrar": whois_row["registrar"],
+            "creation_date": whois_row["creation_date"],
+            "expiration_date": whois_row["expiration_date"],
+            "name_servers": json.loads(whois_row["name_servers"] or "[]"),
+        }
+        if whois_row
+        else {}
+    )
+
+    intel_data = (
+        {
+            "ports": json.loads(intel_row["ports_json"] or "[]"),
+            "vulns": json.loads(intel_row["vulns_json"] or "[]"),
+            "tags": json.loads(intel_row["tags_json"] or "[]"),
+        }
+        if intel_row
+        else {"ports": [], "vulns": [], "tags": []}
+    )
+
+    dns_data = json.loads(intel_row["dns_json"] or "{}") if intel_row else {}
+    posture_data = (
+        json.loads(intel_row["posture_json"])
+        if intel_row and intel_row["posture_json"]
+        else {"available": False}
+    )
+    diff = get_scan_diff(scan["domain"], scan_id, db_path)
+
+    return {
+        "scan_id": scan["id"],
+        "domain": scan["domain"],
+        "ip": scan["resolved_ip"] or "Unresolved",
+        "created_at": scan["created_at"],
+        "whois": whois_data,
+        "subdomains": subs,
+        "intel": intel_data,
+        "dns": dns_data,
+        "posture": posture_data,
+        "diff": diff,
+    }

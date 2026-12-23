@@ -11,8 +11,9 @@ from fastapi.templating import Jinja2Templates
 from app.collectors.crtsh import fetch_subdomains
 from app.collectors.dns_records import fetch_dns_records
 from app.collectors.shodan_intel import fetch_host_intel
+from app.collectors.web_posture import fetch_web_posture
 from app.collectors.whois_lookup import fetch_whois
-from app.database import get_conn, get_scan_diff, init_db, save_scan
+from app.database import get_conn, get_scan_by_id, get_scan_diff, init_db, save_scan
 
 DOMAIN_REGEX = re.compile(r"^(?=.{1,253}$)(?!-)[A-Za-z0-9-]{1,63}(?<!-)(\.[A-Za-z]{2,})+$")
 
@@ -68,14 +69,15 @@ async def run_scan(request: Request, target: str = Form(...)):
             {"request": request, "error": error},
         )
 
-    subs, whois_data, intel, dns_data = await asyncio.gather(
+    subs, whois_data, intel, dns_data, posture_data = await asyncio.gather(
         fetch_subdomains(domain),
         fetch_whois(domain),
         fetch_host_intel(ip),
         fetch_dns_records(domain),
+        fetch_web_posture(domain, ip),
     )
 
-    scan_id = save_scan(domain, ip, whois_data, subs, intel, dns_data)
+    scan_id = save_scan(domain, ip, whois_data, subs, intel, dns_data, posture_data)
     diff = get_scan_diff(domain, scan_id)
 
     return templates.TemplateResponse(
@@ -89,7 +91,29 @@ async def run_scan(request: Request, target: str = Form(...)):
             "subdomains": subs,
             "intel": intel,
             "dns": dns_data,
+            "posture": posture_data,
             "diff": diff,
+            "error": None,
+        },
+    )
+
+
+@app.get("/snapshots/{scan_id}", response_class=HTMLResponse)
+async def view_snapshot(request: Request, scan_id: int):
+    snapshot = get_scan_by_id(scan_id)
+    if not snapshot:
+        return templates.TemplateResponse(
+            "partials/results.html",
+            {"request": request, "error": f"Snapshot #{scan_id} not found."},
+            status_code=404,
+        )
+
+    return templates.TemplateResponse(
+        "partials/results.html",
+        {
+            "request": request,
+            **snapshot,
+            "is_historical": True,
             "error": None,
         },
     )
@@ -101,9 +125,18 @@ async def export_json(scan_id: int):
         scan = conn.execute("SELECT * FROM scans WHERE id = ?", (scan_id,)).fetchone()
         if not scan:
             return JSONResponse({"error": "Scan not found"}, status_code=404)
-        whois_row = conn.execute("SELECT * FROM whois_records WHERE scan_id = ?", (scan_id,)).fetchone()
-        subs = [r["subdomain"] for r in conn.execute("SELECT subdomain FROM subdomains WHERE scan_id = ?", (scan_id,))]
-        intel = conn.execute("SELECT * FROM host_intel WHERE scan_id = ?", (scan_id,)).fetchone()
+        whois_row = conn.execute(
+            "SELECT * FROM whois_records WHERE scan_id = ?", (scan_id,)
+        ).fetchone()
+        subs = [
+            r["subdomain"]
+            for r in conn.execute(
+                "SELECT subdomain FROM subdomains WHERE scan_id = ?", (scan_id,)
+            )
+        ]
+        intel = conn.execute(
+            "SELECT * FROM host_intel WHERE scan_id = ?", (scan_id,)
+        ).fetchone()
 
     return JSONResponse(
         {

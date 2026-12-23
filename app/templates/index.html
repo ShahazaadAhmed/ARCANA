@@ -312,11 +312,18 @@
                 {% if recent_scans %}
                     <ul class="space-y-2">
                         {% for s in recent_scans %}
-                        <li class="snapshot p-2.5 flex items-center justify-between">
-                            <div>
-                                <div class="font-semibold" style="color: var(--text-primary);">{{ s.domain }}</div>
-                                <div style="color: var(--text-muted); font-size: 11px;">{{ s.resolved_ip or 'No IP' }} • #{{ s.id }}</div>
-                            </div>
+                        <li class="snapshot p-2.5 flex items-center justify-between gap-2">
+                            <button
+                                type="button"
+                                hx-get="/snapshots/{{ s.id }}"
+                                hx-target="#results-area"
+                                hx-swap="innerHTML"
+                                hx-indicator="#spinner"
+                                class="text-left hover:underline focus:outline-none"
+                            >
+                                <span class="font-semibold" style="color: var(--text-primary);">{{ s.domain }}</span>
+                                <span class="block" style="color: var(--text-muted); font-size: 11px;">{{ s.resolved_ip or 'No IP' }} • #{{ s.id }}</span>
+                            </button>
                             <a href="/export/{{ s.id }}" target="_blank" class="link" style="font-size: 11px;">JSON</a>
                         </li>
                         {% endfor %}
