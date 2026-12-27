@@ -36,7 +36,7 @@
             --fs: 13px;
         }
 
-        html { background: #000000; }
+        html { background: #000000; scroll-behavior: smooth; scroll-padding-top: 90px; }
         body { background: transparent; } /* must stay transparent or it hides the fixed #bg layer */
         body {
             color: var(--text);
@@ -153,16 +153,134 @@
             background: rgba(255,255,255,8%); border: 1px solid rgba(255,255,255,14%); color: var(--text-secondary);
         }
 
-        /* Scan results (HTML returned by /scan) inherit the glass look */
-        #results-area [class*="bg-slate-9"], #results-area [class*="bg-slate-8"] {
-            background: linear-gradient(145deg, rgba(26,26,30,var(--card-a)), rgba(4,4,6,calc(var(--card-a) + .10))) !important;
-            -webkit-backdrop-filter: blur(var(--card-blur)); backdrop-filter: blur(var(--card-blur));
+        /* ───────── Form extras ───────── */
+        .btn-primary:disabled { opacity: .45; cursor: not-allowed; filter: none; transform: none; }
+        .check {
+            -webkit-appearance: none; appearance: none; position: relative; width: 16px; height: 16px; border-radius: 5px;
+            background: rgba(255,255,255,5%); border: 1px solid rgba(255,255,255,18%); cursor: pointer;
+            transition: background var(--ease), border-color var(--ease);
         }
-        #results-area [class*="border-slate"] { border-color: rgba(255,255,255,10%) !important; }
-        #results-area [class*="text-indigo"], #results-area [class*="text-sky"], #results-area [class*="text-blue"] { color: var(--silver) !important; }
-        #results-area [class*="bg-indigo"] { background: rgba(255,255,255,8%) !important; border-color: rgba(255,255,255,14%) !important; }
-        #results-area [class*="rounded"] { border-radius: var(--radius-panel); }
-        #results-area pre, #results-area code { background: rgba(0,0,0,32%); border-radius: 8px; }
+        .check:hover { border-color: var(--border-strong); }
+        .check:checked { background: var(--silver); border-color: var(--silver); }
+        .check:checked::after {
+            content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px;
+            border: solid #0A0A0B; border-width: 0 2px 2px 0; transform: rotate(45deg);
+        }
+        .pulse-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--silver); display: inline-block; }
+        .pulse-dot::after {
+            content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--silver);
+            animation: ping 1.4s cubic-bezier(0,0,.2,1) infinite;
+        }
+        @keyframes ping { 75%, 100% { transform: scale(2.6); opacity: 0; } }
+
+        /* ───────── Scan result components (use these classes in your partial) ───────── */
+        .r-card {
+            background: linear-gradient(145deg, rgba(26,26,30,var(--card-a)), rgba(4,4,6,calc(var(--card-a) + .10)));
+            border: 1px solid var(--border); border-radius: var(--radius-panel);
+            -webkit-backdrop-filter: blur(var(--card-blur)) saturate(120%); backdrop-filter: blur(var(--card-blur)) saturate(120%);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 18px 50px -24px rgba(0,0,0,.8);
+            padding: 18px 20px;
+        }
+        .r-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+        .r-count {
+            font-size: 11px; padding: 1px 9px; border-radius: 999px; color: var(--text-secondary);
+            background: rgba(255,255,255,6%); border: 1px solid rgba(255,255,255,10%);
+        }
+        .r-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+        .stat { padding: 14px 16px; border-radius: var(--radius-control); background: rgba(0,0,0,28%); border: 1px solid rgba(255,255,255,7%); }
+        .stat .num { font-size: 30px; font-weight: 600; line-height: 1.1; color: var(--text-primary); margin-top: 6px; font-variant-numeric: tabular-nums; }
+        .stat .sub { color: var(--text-muted); font-size: 11px; margin-top: 2px; }
+        .kv { display: grid; grid-template-columns: minmax(110px, 160px) 1fr; gap: 8px 16px; margin: 0; }
+        .kv dt { color: var(--text-muted); }
+        .kv dd { margin: 0; color: var(--text); word-break: break-word; }
+        .tag {
+            display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 2px 9px; border-radius: 999px;
+            color: var(--text-secondary); background: rgba(255,255,255,6%); border: 1px solid rgba(255,255,255,12%);
+        }
+        .tag.ok   { color: var(--success); background: rgba(111,207,151,10%); border-color: rgba(111,207,151,30%); }
+        .tag.warn { color: var(--warning); background: rgba(217,164,65,10%);  border-color: rgba(217,164,65,30%); }
+        .tag.bad  { color: var(--error);   background: rgba(229,115,115,10%); border-color: rgba(229,115,115,30%); }
+        .r-list { display: flex; flex-wrap: wrap; gap: 6px; }
+        .r-list .tag { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+        /* ───────── Auto-theme for the HTML your /scan partial already returns ───────── */
+        .themed [class*="bg-slate"], .themed [class*="bg-gray"], .themed [class*="bg-zinc"], .themed [class*="bg-neutral"] {
+            background: linear-gradient(145deg, rgba(26,26,30,var(--card-a)), rgba(4,4,6,calc(var(--card-a) + .10))) !important;
+            border: 1px solid var(--border) !important;
+            -webkit-backdrop-filter: blur(var(--card-blur)) saturate(120%); backdrop-filter: blur(var(--card-blur)) saturate(120%);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 18px 50px -24px rgba(0,0,0,.8);
+        }
+        /* cards inside cards, and the sidebar list: lighter, no extra blur */
+        .themed [class*="bg-slate"] [class*="bg-slate"], .themed [class*="bg-gray"] [class*="bg-gray"],
+        .themed [class*="bg-zinc"] [class*="bg-zinc"], .themed [class*="bg-neutral"] [class*="bg-neutral"],
+        .themed-lite [class*="bg-slate"], .themed-lite [class*="bg-gray"], .themed-lite [class*="bg-zinc"] {
+            background: rgba(0,0,0,28%) !important;
+            border: 1px solid rgba(255,255,255,7%) !important;
+            -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+            border-radius: var(--radius-control);
+            transition: background var(--ease), border-color var(--ease);
+        }
+        .themed-lite [class*="bg-slate"]:hover, .themed-lite [class*="bg-gray"]:hover {
+            background: linear-gradient(to bottom, rgba(255,255,255,10%), rgba(255,255,255,4%)) !important;
+            border-color: var(--border-strong) !important;
+        }
+        .themed [class*="rounded"] { border-radius: var(--radius-panel); }
+        .themed-lite [class*="rounded"] { border-radius: var(--radius-control); }
+        .themed [class*="border-slate"], .themed [class*="border-gray"], .themed [class*="border-zinc"],
+        .themed-lite [class*="border-slate"], .themed-lite [class*="border-gray"] { border-color: rgba(255,255,255,10%) !important; }
+        .themed [class*="divide-"] > * + *, .themed-lite [class*="divide-"] > * + * { border-color: rgba(255,255,255,8%) !important; }
+
+        /* text */
+        .themed [class*="text-slate-1"], .themed [class*="text-slate-2"], .themed [class*="text-white"],
+        .themed-lite [class*="text-slate-1"], .themed-lite [class*="text-slate-2"], .themed-lite [class*="text-white"] { color: var(--text-primary) !important; }
+        .themed [class*="text-slate-3"], .themed-lite [class*="text-slate-3"] { color: var(--text-secondary) !important; }
+        .themed [class*="text-slate-4"], .themed [class*="text-slate-5"], .themed [class*="text-slate-6"],
+        .themed-lite [class*="text-slate-4"], .themed-lite [class*="text-slate-5"], .themed-lite [class*="text-slate-6"] { color: var(--text-muted) !important; }
+        .themed [class*="text-cyan"], .themed [class*="text-indigo"], .themed [class*="text-sky"], .themed [class*="text-blue"],
+        .themed [class*="text-violet"], .themed [class*="text-purple"], .themed [class*="text-teal"],
+        .themed-lite [class*="text-cyan"], .themed-lite [class*="text-indigo"], .themed-lite [class*="text-sky"], .themed-lite [class*="text-blue"] { color: var(--silver) !important; }
+        .themed [class*="text-emerald"], .themed [class*="text-green"], .themed-lite [class*="text-emerald"], .themed-lite [class*="text-green"] { color: var(--success) !important; }
+        .themed [class*="text-amber"], .themed [class*="text-yellow"], .themed [class*="text-orange"],
+        .themed-lite [class*="text-amber"], .themed-lite [class*="text-yellow"], .themed-lite [class*="text-orange"] { color: var(--warning) !important; }
+        .themed [class*="text-red"], .themed [class*="text-rose"], .themed-lite [class*="text-red"], .themed-lite [class*="text-rose"] { color: var(--error) !important; }
+
+        /* badges / pills: coloured backgrounds become soft tints */
+        .themed [class*="bg-cyan"], .themed [class*="bg-indigo"], .themed [class*="bg-sky"], .themed [class*="bg-blue"],
+        .themed [class*="bg-violet"], .themed [class*="bg-purple"], .themed [class*="bg-teal"] {
+            background: rgba(255,255,255,8%) !important; border: 1px solid rgba(255,255,255,14%) !important; box-shadow: none;
+        }
+        .themed [class*="bg-emerald"], .themed [class*="bg-green"] { background: rgba(111,207,151,10%) !important; border: 1px solid rgba(111,207,151,30%) !important; box-shadow: none; }
+        .themed [class*="bg-amber"], .themed [class*="bg-yellow"], .themed [class*="bg-orange"] { background: rgba(217,164,65,10%) !important; border: 1px solid rgba(217,164,65,30%) !important; box-shadow: none; }
+        .themed [class*="bg-red"], .themed [class*="bg-rose"] { background: rgba(229,115,115,10%) !important; border: 1px solid rgba(229,115,115,30%) !important; box-shadow: none; }
+
+        /* headings, tables, code, links, details */
+        .themed h3 { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-secondary); }
+        .themed table { width: 100%; border-collapse: collapse; }
+        .themed th {
+            text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+            color: var(--text-secondary); padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,10%);
+        }
+        .themed td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,6%); color: var(--text); }
+        .themed tbody tr { transition: background var(--ease); }
+        .themed tbody tr:hover { background: rgba(255,255,255,4%); }
+        .themed pre, .themed code { background: rgba(0,0,0,32%); border: 1px solid rgba(255,255,255,8%); border-radius: 8px; color: var(--text); }
+        .themed code { padding: 1px 6px; }
+        .themed pre { padding: 12px 14px; overflow-x: auto; }
+        .themed pre code { border: none; padding: 0; background: transparent; }
+        .themed a, .themed-lite a { color: var(--silver); transition: color var(--ease); }
+        .themed a:hover, .themed-lite a:hover { color: #fff; text-decoration: underline; }
+        .themed details > summary { cursor: pointer; color: var(--text-secondary); transition: color var(--ease); }
+        .themed details > summary:hover { color: var(--text-primary); }
+        .themed hr { border-color: rgba(255,255,255,8%); }
+
+        /* results rise in, staggered */
+        #results > *, #results > * > * { animation: rise 460ms cubic-bezier(.2,.8,.2,1) both; }
+        #results > * > *:nth-child(2) { animation-delay: 60ms; }
+        #results > * > *:nth-child(3) { animation-delay: 120ms; }
+        #results > * > *:nth-child(4) { animation-delay: 180ms; }
+        #results > * > *:nth-child(5) { animation-delay: 240ms; }
+        #results > * > *:nth-child(n+6) { animation-delay: 300ms; }
+        @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
         /* htmx indicator */
         .htmx-indicator { display: none; }
@@ -237,7 +355,8 @@
         * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 16%) transparent; }
 
         @media (prefers-reduced-motion: reduce) {
-            * { transition-duration: 1ms !important; }
+            * { transition-duration: 1ms !important; animation: none !important; }
+            html { scroll-behavior: auto; }
         }
     </style>
 </head>
@@ -274,31 +393,35 @@
 
     <main class="max-w-6xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
         <section class="lg:col-span-3 space-y-6">
-            <form id="scanForm" hx-post="/scan" hx-target="#results-area" hx-indicator="#spinner" class="panel p-5">
-                <label for="target" class="section-label block mb-2">Target domain</label>
-                <div class="flex flex-col sm:flex-row gap-3">
-                    <input type="text" id="target" name="target" required autocomplete="off" spellcheck="false"
-                           placeholder="e.g. scanme.nmap.org"
-                           class="field flex-1 px-4 py-2.5 text-sm" />
-                    <button type="submit" class="btn-primary px-6 py-2.5 text-sm cursor-pointer">Run recon</button>
-                </div>
-                <div class="flex flex-wrap items-center gap-2 mt-3" style="color: var(--text-muted); font-size: 11px;">
-                    <span>Try</span>
-                    <button type="button" class="chip" data-fill="scanme.nmap.org">scanme.nmap.org</button>
-                    <button type="button" class="chip" data-fill="example.com">example.com</button>
-                    <span class="ml-auto hidden sm:inline">Press <kbd>/</kbd> to focus</span>
-                </div>
+            <form
+              hx-post="/scan"
+              hx-target="#results"
+              hx-swap="innerHTML"
+              hx-indicator="#scan-loader"
+              hx-disabled-elt="find button[type='submit']"
+              class="panel p-5 space-y-3"
+            >
+              <label for="target" class="section-label block">Target domain</label>
+              <div class="flex flex-col sm:flex-row gap-3">
+                <input type="text" id="target" name="domain" placeholder="example.com" required
+                       autocomplete="off" spellcheck="false"
+                       class="field flex-1 px-4 py-2.5 text-sm font-mono" />
+                <button type="submit" class="btn-primary px-6 py-2.5 text-sm cursor-pointer">Run scan</button>
+              </div>
 
-                <div id="spinner" class="htmx-indicator items-center gap-2 mt-3" style="color: var(--text-secondary); font-size: 12px;">
-                    <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                    </svg>
-                    Querying crt.sh, WHOIS, DNS &amp; Shodan InternetDB...
+              <div class="flex items-center justify-between flex-wrap gap-2" style="color: var(--text-muted); font-size: 12px;">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" name="force" value="true" class="check" />
+                  <span>Bypass 5m cache (force live scan)</span>
+                </label>
+                <div id="scan-loader" class="htmx-indicator items-center gap-2" style="color: var(--text-secondary);">
+                  <span class="pulse-dot"></span>
+                  <span>Querying CT logs, Shodan, DNS &amp; TLS...</span>
                 </div>
+              </div>
             </form>
 
-            <div id="results-area">
+            <div id="results" class="themed">
                 <div class="rounded-2xl p-12 text-center"
                      style="border:1px dashed rgba(255,255,255,12%); color: var(--text-muted);">
                     Enter a domain above to aggregate certificate transparency logs, WHOIS records, DNS records, open ports, and known CVEs.
@@ -309,28 +432,7 @@
         <aside class="space-y-4">
             <div class="panel p-4">
                 <h2 class="section-label mb-3">Recent snapshots</h2>
-                {% if recent_scans %}
-                    <ul class="space-y-2">
-                        {% for s in recent_scans %}
-                        <li class="snapshot p-2.5 flex items-center justify-between gap-2">
-                            <button
-                                type="button"
-                                hx-get="/snapshots/{{ s.id }}"
-                                hx-target="#results-area"
-                                hx-swap="innerHTML"
-                                hx-indicator="#spinner"
-                                class="text-left hover:underline focus:outline-none"
-                            >
-                                <span class="font-semibold" style="color: var(--text-primary);">{{ s.domain }}</span>
-                                <span class="block" style="color: var(--text-muted); font-size: 11px;">{{ s.resolved_ip or 'No IP' }} • #{{ s.id }}</span>
-                            </button>
-                            <a href="/export/{{ s.id }}" target="_blank" class="link" style="font-size: 11px;">JSON</a>
-                        </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <p style="color: var(--text-muted);">No scans recorded yet.</p>
-                {% endif %}
+                <div class="themed-lite">{% include "partials/recent_scans.html" %}</div>
             </div>
         </aside>
     </main>
@@ -410,6 +512,18 @@
                     <button type="button" data-val="15">L</button>
                     <button type="button" data-val="17">XL</button>
                 </div>
+            </div>
+        </div>
+
+        <div class="group">
+            <h3 class="section-label">Scrolling</h3>
+            <div class="row">
+                <div><div class="name">Smooth scrolling</div><div class="hint">Gliding wheel &amp; trackpad scroll</div></div>
+                <input type="checkbox" class="switch" data-pref="smoothScroll" aria-label="Smooth scrolling">
+            </div>
+            <div class="row">
+                <div><div class="name">Smoothness</div><div class="hint">Higher = longer, floatier glide</div></div>
+                <div class="ctl"><input type="range" data-pref="scrollEase" min="0.4" max="2.5" step="0.1"><output data-for="scrollEase"></output></div>
             </div>
         </div>
 
@@ -544,13 +658,13 @@
 
         /* ───────── Preferences ───────── */
         var DEF = { mode: 'live', speed: 1, size: 1, soft: 1.4, bright: 1, smoke: 1, glow: 1, tint: 'silver',
-                    quality: 'auto', fps: 'native', parallax: true, card: 55, blur: 22, font: 13, showFps: false };
+                    quality: 'auto', fps: 'native', parallax: true, smoothScroll: true, scrollEase: 1, card: 55, blur: 22, font: 13, showFps: false };
         var KEY = 'arcana.prefs.v1';
         var prefs = {}, k, saved = null;
         try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
         for (k in DEF) prefs[k] = (saved && saved[k] !== undefined) ? saved[k] : DEF[k];
         var reduceOS = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!saved && reduceOS) prefs.mode = 'paused';
+        if (!saved && reduceOS) { prefs.mode = 'paused'; prefs.smoothScroll = false; }
         function save() { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) {} }
 
         function applyCssPrefs() {
@@ -568,6 +682,7 @@
             bright: function (v) { return Math.round(v * 100) + '%'; },
             smoke: function (v) { return Math.round(v * 100) + '%'; },
             glow: function (v) { return Math.round(v * 100) + '%'; },
+            scrollEase: function (v) { return (+v).toFixed(1) + '×'; },
             card: function (v) { return v + '%'; },
             blur: function (v) { return v + 'px'; }
         };
@@ -633,9 +748,9 @@
             return v;
         }
         document.body.addEventListener('htmx:configRequest', function (e) {
-            if (e.detail.parameters && e.detail.parameters.target !== undefined) {
-                var c = cleanDomain(e.detail.parameters.target);
-                e.detail.parameters.target = c; target.value = c;
+            if (e.detail.parameters && e.detail.parameters.domain !== undefined) {
+                var c = cleanDomain(e.detail.parameters.domain);
+                e.detail.parameters.domain = c; target.value = c;
             }
         });
         document.addEventListener('keydown', function (e) {
@@ -860,6 +975,50 @@
         document.addEventListener('visibilitychange', function () {
             if (document.hidden) stop(); else if (prefs.mode !== 'off') { start(); }
         });
+
+        /* ───────── Smooth scrolling (wheel / trackpad) ─────────
+           Eases the page toward a target position. Touch, keyboard, scrollbar drags, anchors,
+           the settings drawer and any inner scrollable (code blocks, tables) stay native. */
+        var sCur = 0, sTarget = 0, sAnim = false, sLast = 0;
+        function scrollMax() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
+        function innerCanScroll(el, dy) {
+            while (el && el !== document.body && el !== document.documentElement) {
+                var oy = getComputedStyle(el).overflowY;
+                if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1) {
+                    if (dy < 0 && el.scrollTop > 0) return true;
+                    if (dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+                }
+                el = el.parentElement;
+            }
+            return false;
+        }
+        function scrollTick(now) {
+            if (!prefs.smoothScroll) { sAnim = false; return; }
+            var dt = Math.min((now - sLast) / 1000, 0.05); sLast = now;
+            var rate = 8 / Math.max(prefs.scrollEase, 0.2);
+            sCur += (sTarget - sCur) * (1 - Math.exp(-dt * rate));
+            if (Math.abs(sTarget - sCur) < 0.3) { sCur = sTarget; sAnim = false; }
+            try { window.scrollTo({ top: sCur, left: 0, behavior: 'instant' }); } catch (err) { window.scrollTo(0, sCur); }
+            if (sAnim) requestAnimationFrame(scrollTick);
+        }
+        window.addEventListener('wheel', function (e) {
+            if (!prefs.smoothScroll || e.ctrlKey || e.defaultPrevented) return;
+            if (drawer.classList.contains('open')) return;
+            if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+            if (innerCanScroll(e.target, e.deltaY)) return;
+            var dy = e.deltaY;
+            if (e.deltaMode === 1) dy *= 32; else if (e.deltaMode === 2) dy *= window.innerHeight;
+            if (!sAnim) { sCur = window.scrollY; sTarget = sCur; }
+            sTarget = Math.min(Math.max(sTarget + dy, 0), scrollMax());
+            e.preventDefault();
+            if (!sAnim) { sAnim = true; sLast = performance.now(); requestAnimationFrame(scrollTick); }
+        }, { passive: false });
+        // other ways of scrolling take over immediately
+        window.addEventListener('scroll', function () { if (!sAnim) { sCur = sTarget = window.scrollY; } }, { passive: true });
+        window.addEventListener('keydown', function (e) {
+            if (sAnim && /^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(e.key)) sAnim = false;
+        });
+        window.addEventListener('pointerdown', function () { sAnim = false; }, { passive: true });
 
         /* ───────── Boot ───────── */
         applyCssPrefs(); syncControls();

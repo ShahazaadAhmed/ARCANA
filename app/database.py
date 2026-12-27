@@ -1,6 +1,6 @@
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 DB_PATH = Path("data/osint.db")
@@ -12,6 +12,20 @@ def get_conn(db_path: Path = DB_PATH) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     return conn
 
+def get_recent_cached_scan(domain: str, ttl_seconds: int = 300) -> dict | None:
+    cutoff = (datetime.now(timezone.utc) - timedelta(seconds=ttl_seconds)).isoformat()
+    with get_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT id FROM scans
+            WHERE domain = ? AND created_at >= ?
+            ORDER BY id DESC LIMIT 1
+            """,
+            (domain, cutoff),
+        ).fetchone()
+    if not row:
+        return None
+    return get_scan_by_id(row["id"])
 
 def init_db(db_path: Path = DB_PATH) -> None:
     with get_conn(db_path) as conn:
