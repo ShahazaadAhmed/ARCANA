@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "0 11 * * *"
   workflow_dispatch:
+    inputs:
+      target_domain:
+        description: "Target domain to scan"
+        required: false
+        default: "scanme.nmap.org"
+        type: string
 
 permissions:
   contents: write
@@ -24,12 +30,36 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run ARCANA CLI scan
-        run: python -m app.cli scanme.nmap.org
+        id: arcana_scan
+        continue-on-error: true
+        env:
+          TARGET_DOMAIN: ${{ github.event.inputs.target_domain || 'scanme.nmap.org' }}
+        run: python -m app.cli "$TARGET_DOMAIN"
 
-      - name: Commit updated intelligence brief
+      - name: Evaluate meaningful repository changes
+        id: git_check
+        run: |
+          git add history/ REPORTS.md
+          # Check if any file in history/ was added or modified (ignoring timestamp-only REPORTS.md edits)
+          if git diff --cached --quiet -- history/; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            git reset HEAD -- REPORTS.md
+            git checkout -- REPORTS.md 2>/dev/null || true
+          else
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit and push intelligence updates
+        if: steps.git_check.outputs.has_changes == 'true'
         run: |
           git config user.name "ShahazaadAhmed"
           git config user.email "110083695+ShahazaadAhmed@users.noreply.github.com"
-          git add REPORTS.md
-          git diff --quiet && git diff --staged --quiet || git commit -m "chore(osint): daily passive recon snapshot"
+          COMMIT_MSG="${{ steps.arcana_scan.outputs.commit_message || 'chore(osint): daily snapshot' }}"
+          git commit -m "$COMMIT_MSG"
           git push
+
+      - name: Fail job if scan failed completely
+        if: steps.arcana_scan.outcome == 'failure'
+        run: |
+          echo "::error::ARCANA scan failed to produce a usable baseline result."
+          exit 1
