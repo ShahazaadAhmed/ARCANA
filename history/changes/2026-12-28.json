@@ -13,12 +13,18 @@
     "removed_subdomains": []
   },
   "changes_detected": false,
-  "comparable_categories": {},
-  "current_snapshot": "2026-12-28.json",
-  "is_baseline": true,
-  "previous_snapshot": null,
+  "comparable_categories": {
+    "cves": true,
+    "dns": true,
+    "ports": true,
+    "services": false,
+    "subdomains": true
+  },
+  "current_snapshot": "2026-12-28_212145.json",
+  "is_baseline": false,
+  "previous_snapshot": "2026-12-28.json",
   "scan_status": "SUCCESS",
   "schema_version": "1.0",
-  "summary_state": "BASELINE_ESTABLISHED",
+  "summary_state": "NO_CHANGES",
   "target": "scanme.nmap.org"
 }
