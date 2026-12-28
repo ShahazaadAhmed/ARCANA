@@ -1,0 +1,24 @@
+{
+  "changes": {
+    "changed_services": [],
+    "new_cves": [],
+    "new_dns_records": {},
+    "new_open_ports": [],
+    "new_services": [],
+    "new_subdomains": [],
+    "removed_cves": [],
+    "removed_dns_records": {},
+    "removed_open_ports": [],
+    "removed_services": [],
+    "removed_subdomains": []
+  },
+  "changes_detected": false,
+  "comparable_categories": {},
+  "current_snapshot": "2026-12-28.json",
+  "is_baseline": true,
+  "previous_snapshot": null,
+  "scan_status": "SUCCESS",
+  "schema_version": "1.0",
+  "summary_state": "BASELINE_ESTABLISHED",
+  "target": "scanme.nmap.org"
+}
