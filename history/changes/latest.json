@@ -20,9 +20,9 @@
     "services": false,
     "subdomains": true
   },
-  "current_snapshot": "2026-12-28_212145.json",
+  "current_snapshot": "2026-12-29.json",
   "is_baseline": false,
-  "previous_snapshot": "2026-12-28.json",
+  "previous_snapshot": "2026-12-28_212145.json",
   "scan_status": "SUCCESS",
   "schema_version": "1.0",
   "summary_state": "NO_CHANGES",

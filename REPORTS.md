@@ -6,7 +6,7 @@
 
 - **Target:** `scanme.nmap.org`
 - **IP addresses:** `45.33.32.156`
-- **Last updated:** 2026-12-28T21:21:45Z
+- **Last updated:** 2026-12-29T18:30:00Z
 - **Scan status:** `SUCCESS`
 
 ## Intelligence Overview
@@ -34,7 +34,7 @@
 
 ## Historical Tracking
 
-- **Current snapshot:** `history/snapshots/2026-12-28_212145.json`
-- **Previous successful snapshot:** `history/snapshots/2026-12-28.json`
-- **Number of snapshots:** 2
+- **Current snapshot:** `history/snapshots/2026-12-29.json`
+- **Previous successful snapshot:** `history/snapshots/2026-12-28_212145.json`
+- **Number of snapshots:** 3
 - **Intelligence changes detected:** No
