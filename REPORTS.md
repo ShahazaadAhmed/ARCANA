@@ -6,7 +6,7 @@
 
 - **Target:** `scanme.nmap.org`
 - **IP addresses:** `45.33.32.156`
-- **Last updated:** 2026-12-29T18:30:00Z
+- **Last updated:** 2026-12-30T22:43:28Z
 - **Scan status:** `SUCCESS`
 
 ## Intelligence Overview
@@ -15,7 +15,7 @@
 | :--- | :--- | :--- | :--- |
 | Subdomains | 0 (`NONE_FOUND`) | 0 (`NONE_FOUND`) | No change |
 | DNS records | 1 (`FOUND`) | 1 (`FOUND`) | No change |
-| Open ports | 5 (`FOUND`) | 5 (`FOUND`) | No change |
+| Open ports | 4 (`FOUND`) | 5 (`FOUND`) | -1 |
 | Services | Unknown (`UNKNOWN`) | Unknown (`UNKNOWN`) | Not comparable |
 | Known CVEs | 138 (`FOUND`) | 138 (`FOUND`) | No change |
 
@@ -30,11 +30,11 @@
 
 ## Intelligence Assessment
 
-**No changes detected:** All comparable intelligence categories match the previous successful baseline.
+**Intelligence changes detected:** One or more comparable attack-surface categories changed since the previous successful baseline. Review the detected changes below.
 
 ## Historical Tracking
 
-- **Current snapshot:** `history/snapshots/2026-12-29.json`
-- **Previous successful snapshot:** `history/snapshots/2026-12-28_212145.json`
-- **Number of snapshots:** 3
-- **Intelligence changes detected:** No
+- **Current snapshot:** `history/snapshots/2026-12-30.json`
+- **Previous successful snapshot:** `history/snapshots/2026-12-29.json`
+- **Number of snapshots:** 4
+- **Intelligence changes detected:** Yes
