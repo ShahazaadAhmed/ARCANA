@@ -1,0 +1,30 @@
+{
+  "changes": {
+    "changed_services": [],
+    "new_cves": [],
+    "new_dns_records": {},
+    "new_open_ports": [],
+    "new_services": [],
+    "new_subdomains": [],
+    "removed_cves": [],
+    "removed_dns_records": {},
+    "removed_open_ports": [],
+    "removed_services": [],
+    "removed_subdomains": []
+  },
+  "changes_detected": false,
+  "comparable_categories": {
+    "cves": true,
+    "dns": true,
+    "ports": true,
+    "services": false,
+    "subdomains": true
+  },
+  "current_snapshot": "2027-01-01.json",
+  "is_baseline": false,
+  "previous_snapshot": "2026-12-31.json",
+  "scan_status": "SUCCESS",
+  "schema_version": "1.0",
+  "summary_state": "NO_CHANGES",
+  "target": "scanme.nmap.org"
+}
